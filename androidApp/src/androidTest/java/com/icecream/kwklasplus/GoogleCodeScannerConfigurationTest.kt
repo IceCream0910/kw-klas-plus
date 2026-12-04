@@ -1,6 +1,5 @@
 package com.icecream.kwklasplus
 
-import android.content.ComponentName
 import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -11,16 +10,16 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class GoogleCodeScannerConfigurationTest {
     @Test
-    fun barcodeUiDependencyIsDeclaredOnScannerActivity() {
+    fun barcodeUiDependencyIsDeclaredOnApplication() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val activityInfo = context.packageManager.getActivityInfo(
-            ComponentName(context, QRScanActivity::class.java),
+        val applicationInfo = context.packageManager.getApplicationInfo(
+            context.packageName,
             PackageManager.GET_META_DATA,
         )
 
         assertEquals(
             "barcode_ui",
-            activityInfo.metaData.getString("com.google.mlkit.vision.DEPENDENCIES"),
+            applicationInfo.metaData.getString("com.google.mlkit.vision.DEPENDENCIES"),
         )
     }
 
