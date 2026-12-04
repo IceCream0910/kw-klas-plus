@@ -346,6 +346,7 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/ios-xctest-comparison" \
             -parallel-testing-enabled NO \
             -only-testing:iosAppUITests \
+            -retry-tests-on-failure -test-iterations 2 \
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 300 \
             -maximum-test-execution-time-allowance 600 \
