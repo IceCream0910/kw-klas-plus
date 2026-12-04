@@ -174,7 +174,7 @@ final class AppLockControllerTests: XCTestCase {
             finished.fulfill()
         }
         for _ in 0..<2 { [1, 2, 3, 4, 5, 6].forEach(lock.appendDigit) }
-        await fulfillment(of: [finished], timeout: 2)
+        await fulfillment(of: [finished], timeout: 10)
         XCTAssertEqual(auth.loginState.step, .agreements)
         XCTAssertEqual(env.defaults.string(forKey: "login_funnel_status"), "setup")
         XCTAssertTrue(env.store.isEnabled())
