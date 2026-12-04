@@ -2,12 +2,13 @@
 # iosApp/Configuration/Config.xcconfig와 CONTRIBUTING.md 툴체인 표를 기준으로 한다.
 # 동반 정책: iOS/iPadOS deployment target 16.0, Xcode 16.2+
 [versions]
-agp = "9.4.1"
+agp = "9.5.3"
 android-compileSdk = "37"
 android-minSdk = "29"
 android-targetSdk = "37"
 androidx-activity = "1.13.0"
 androidx-appcompat = "1.7.1"
+androidx-camera = "1.5.3"
 androidx-core = "1.19.0"
 androidx-espresso = "3.7.0"
 androidx-lifecycle = "2.11.0-beta01"
@@ -24,6 +25,9 @@ foundation = "1.11.4"
 foundationLayout = "1.11.4"
 
 [libraries]
+androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "androidx-camera" }
+androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "androidx-camera" }
+androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "androidx-camera" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 kotlin-testJunit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
 junit = { module = "junit:junit", version.ref = "junit" }
