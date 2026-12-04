@@ -92,7 +92,7 @@ class LinkViewActivity : AppCompatActivity() {
         }
         sessionId = intent.getStringExtra(IntentExtras.SESSION_ID).toString()
 
-        webView = WebView(this)
+        webView = AppWebView(this)
         webSurface = AndroidWebSurface(webView)
         setContent {
             KlasPlusTheme {

@@ -39,6 +39,7 @@ final class LectureScreenModel: ObservableObject {
     let uiHolder: WebViewHolder
     let klasHolder: WebViewHolder
     @Published var showingKlas = false
+    @Published var isWebBottomSheetOpen = false
     @Published var isLoading = true
 
     let subjectId: String
@@ -80,6 +81,9 @@ final class LectureScreenModel: ObservableObject {
         host.model = self
         klasHolder.onWebContentProcessDidTerminate = { [weak self] in
             self?.prepareLectureBootstrapAfterWebContentTermination()
+        }
+        uiHolder.onWebContentProcessDidTerminate = { [weak self] in
+            self?.isWebBottomSheetOpen = false
         }
         uiHolder.load(KlasUrls.shared.LECTURE_HOME)
         if !DemoSession.shared.active { klasHolder.load(KlasUrls.shared.KLAS_FRAME) }
@@ -222,7 +226,8 @@ final class LectureScreenModel: ObservableObject {
     }
 
     var consumesNativeBack: Bool {
-        Self.consumesNativeBack(showingKlas: showingKlas, klasCanGoBack: klasHolder.navigationState.canGoBack)
+        if !showingKlas && isWebBottomSheetOpen { return true }
+        return Self.consumesNativeBack(showingKlas: showingKlas, klasCanGoBack: klasHolder.navigationState.canGoBack)
     }
 
     nonisolated static func consumesNativeBack(showingKlas: Bool, klasCanGoBack: Bool) -> Bool {
@@ -234,6 +239,10 @@ final class LectureScreenModel: ObservableObject {
             if !klasHolder.goBack() {
                 showingKlas = false
             }
+            return
+        }
+        if isWebBottomSheetOpen {
+            uiHolder.evaluate(KlasWebAutomationScripts.shared.closeBottomSheet())
             return
         }
         if uiHolder.goBack() { return }
@@ -309,7 +318,14 @@ final class LectureHostAdapter: LectureBridgeHost {
     weak var model: LectureScreenModel?
 
     func completePageLoad() {
-        Task { @MainActor in model?.completePageLoad() }
+        Task { @MainActor in
+            model?.isWebBottomSheetOpen = false
+            model?.completePageLoad()
+        }
+    }
+
+    func setWebBottomSheetOpen(open: Bool) {
+        Task { @MainActor in model?.isWebBottomSheetOpen = open }
     }
 
     func openPage(url: String) {

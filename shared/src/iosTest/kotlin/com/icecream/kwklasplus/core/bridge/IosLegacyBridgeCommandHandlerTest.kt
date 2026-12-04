@@ -200,6 +200,7 @@ private class RecordingLectureHost : LectureBridgeHost {
     override fun openOnlineLecture() = Unit
     override fun openLecturePlan() = Unit
     override fun openQRScan() = Unit
+    override fun setWebBottomSheetOpen(open: Boolean) = Unit
 }
 
 private class RecordingBoardHost : BoardBridgeHost {

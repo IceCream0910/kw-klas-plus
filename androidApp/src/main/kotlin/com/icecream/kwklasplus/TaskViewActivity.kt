@@ -96,7 +96,7 @@ class TaskViewActivity : AppCompatActivity() {
         val subj = intent.getStringExtra(IntentExtras.SUBJECT)
         var sessionId = intent.getStringExtra(IntentExtras.SESSION_ID)
 
-        webView = WebView(this)
+        webView = AppWebView(this)
         swipeLayout = SwipeRefreshLayout(this).apply {
             addView(
                 webView,

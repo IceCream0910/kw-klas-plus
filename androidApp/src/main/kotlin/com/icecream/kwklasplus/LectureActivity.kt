@@ -81,6 +81,8 @@ import kotlin.system.exitProcess
 
 
 class LectureActivity : AppCompatActivity() {
+    internal var isWebBottomSheetOpen = false
+
     private val backPressedCallback = object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() {
             if (isShowingKLAS) {
@@ -92,6 +94,11 @@ class LectureActivity : AppCompatActivity() {
                     isShowingKLAS = false
                     webView.loadUrl(AppUrls.KLAS_LECTURE_HOME)
                 }
+                return
+            }
+
+            if (isWebBottomSheetOpen) {
+                uiWebView.executeWebScript(KlasWebAutomationScripts.closeBottomSheet())
                 return
             }
 
@@ -135,7 +142,7 @@ class LectureActivity : AppCompatActivity() {
 
 
         bridgeDelegate = LectureBridgeDelegate(this)
-        uiWebView = WebView(this)
+        uiWebView = AppWebView(this)
         val uiSurface = AndroidWebSurface(uiWebView).also(webSurfaces::add)
         uiWebView.configureAppWebView(
             allowFileAccess = true,
@@ -162,7 +169,7 @@ class LectureActivity : AppCompatActivity() {
         uiWebView.loadUrl(AppUrls.LECTURE_HOME)
         appDependencies.fileTransfer(this).attachTo(uiWebView)
 
-        webView = WebView(this)
+        webView = AppWebView(this)
         val klasSurface = AndroidWebSurface(webView).also(webSurfaces::add)
         scrollView = SwipeRefreshLayout(this).apply {
             addView(
@@ -479,8 +486,13 @@ class LectureBridgeDelegate(private val lectureActivity: LectureActivity) {
         ).show()
     }
 
+    fun setWebBottomSheetOpen(open: Boolean) {
+        lectureActivity.runOnUiThread { lectureActivity.isWebBottomSheetOpen = open }
+    }
+
     fun completePageLoad() {
         lectureActivity.runOnUiThread {
+            lectureActivity.isWebBottomSheetOpen = false
             lectureActivity.uiWebView.executeWebScript(
                 LegacyWebScripts.call(
                     LegacyWebCallback.RECEIVE_DATA,

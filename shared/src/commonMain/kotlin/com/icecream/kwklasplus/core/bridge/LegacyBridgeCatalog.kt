@@ -52,6 +52,8 @@ object LegacyBridgeCatalog {
             method("openOnlineLecture"),
             method("openLecturePlan"),
             method("openQRScan"),
+            method("openWebViewBottomSheet"),
+            method("closeWebViewBottomSheet"),
         ),
         BridgeSurface.LINK_VIEW to listOf(
             method("takeSearchContext", string),
