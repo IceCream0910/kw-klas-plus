@@ -91,7 +91,7 @@ class BoardActivity : AppCompatActivity() {
         title = intent.getStringExtra("title").toString()
         path = intent.getStringExtra("path").toString()
 
-        webView = WebView(this)
+        webView = AppWebView(this)
         swipeLayout = SwipeRefreshLayout(this).apply {
             addView(
                 webView,
