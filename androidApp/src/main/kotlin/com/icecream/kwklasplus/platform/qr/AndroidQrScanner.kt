@@ -2,6 +2,8 @@ package com.icecream.kwklasplus.platform.qr
 
 import android.app.Activity
 import android.util.Log
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailability
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanner
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
@@ -17,6 +19,13 @@ class AndroidQrScanner(
 ) : QrScanner {
     override suspend fun scan(): QrScanResult = suspendCancellableCoroutine { continuation ->
         try {
+            val playServicesStatus = GoogleApiAvailability.getInstance()
+                .isGooglePlayServicesAvailable(activity)
+            if (playServicesStatus != ConnectionResult.SUCCESS) {
+                continuation.resume(QrScanResult.Failed("play_services_unavailable"))
+                return@suspendCancellableCoroutine
+            }
+
             val options = GmsBarcodeScannerOptions.Builder()
                 .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
                 .enableAutoZoom()
@@ -54,7 +63,7 @@ class AndroidQrScanner(
                 continuation.resume(
                     AndroidQrScanResultMapper.fromFailure(
                         cause,
-                        "scanner_start_failed_${cause.javaClass.simpleName}",
+                        "scanner_launch_failed_${cause.javaClass.simpleName}",
                     ),
                 )
             }

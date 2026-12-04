@@ -1,12 +1,23 @@
 package com.icecream.kwklasplus
 
+import android.Manifest
 import android.app.Activity
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
+import android.view.WindowManager
 import android.webkit.WebSettings
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withResumed
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.icecream.kwklasplus.core.attendance.QrAttendancePayload
 import com.icecream.kwklasplus.core.attendance.QrAttendancePayloadCodec
@@ -15,6 +26,7 @@ import com.icecream.kwklasplus.core.attendance.QrCheckInResult
 import com.icecream.kwklasplus.core.network.KlasUserAgent
 import com.icecream.kwklasplus.core.platform.QrScanResult
 import com.icecream.kwklasplus.core.security.SecretValue
+import com.icecream.kwklasplus.feature.attendance.InAppQrScannerScreen
 import com.icecream.kwklasplus.feature.attendance.QrCheckInLoadingScreen
 import com.icecream.kwklasplus.ui.theme.KlasPlusTheme
 import kotlinx.coroutines.CancellationException
@@ -26,11 +38,40 @@ class QRScanActivity : AppCompatActivity() {
     private var scanInProgress = false
     private var scannerSurfaceWasShown = false
 
+    private var useInAppScanner = false
+    private var showCamera by mutableStateOf(false)
+    private val cameraPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (!useInAppScanner || isFinishing) return@registerForActivityResult
+        if (granted) {
+            showCamera = true
+        } else {
+            showScannerFailure("in_app_camera_permission_required")
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContent {
-            KlasPlusTheme {
-                QrCheckInLoadingScreen()
+            KlasPlusTheme(darkTheme = showCamera || isSystemInDarkTheme()) {
+                if (showCamera) {
+                    InAppQrScannerScreen(
+                        lifecycleOwner = this,
+                        onScanned = { qr ->
+                            if (showCamera && !isFinishing) {
+                                showCamera = false
+                                useInAppScanner = false
+                                qrScanComplete(qr)
+                            }
+                        },
+                        onCameraError = { showScannerFailure("in_app_camera_unavailable") },
+                        onCancel = ::finishAsCancelled,
+                    )
+                } else {
+                    QrCheckInLoadingScreen()
+                }
             }
         }
 
@@ -44,7 +85,13 @@ class QRScanActivity : AppCompatActivity() {
         payload = decoded.payload
         session = SecretValue.of(sessionId)
 
-        startQrScanner()
+        useInAppScanner = savedInstanceState?.getBoolean(IN_APP_SCANNER) == true
+        if (useInAppScanner) {
+            protectCameraPreview()
+            showCamera = hasCameraPermission()
+        } else {
+            startQrScanner()
+        }
     }
 
     private fun startQrScanner() {
@@ -54,16 +101,45 @@ class QRScanActivity : AppCompatActivity() {
             when (val result = appDependencies.qrScanner(this@QRScanActivity).scan()) {
                 is QrScanResult.Success -> qrScanComplete(result.value)
                 QrScanResult.Cancelled -> finishAsCancelled()
-                QrScanResult.PermissionRequired -> showScannerFailure("scanner_camera_permission_required")
+                QrScanResult.PermissionRequired -> startInAppScanner()
                 is QrScanResult.Failed -> {
                     if (scannerSurfaceWasShown && result.reason.startsWith("scanner_start_failed")) {
                         finishAsCancelled()
                     } else {
-                        showScannerFailure(result.reason)
+                        startInAppScanner()
                     }
                 }
             }
         }
+    }
+
+    private fun startInAppScanner() {
+        scanInProgress = false
+        lifecycleScope.launch {
+            lifecycle.withResumed {
+                if (isFinishing) return@withResumed
+                useInAppScanner = true
+                protectCameraPreview()
+                if (hasCameraPermission()) {
+                    showCamera = true
+                } else {
+                    cameraPermission.launch(Manifest.permission.CAMERA)
+                }
+            }
+        }
+    }
+
+    private fun protectCameraPreview() {
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    }
+
+    private fun hasCameraPermission(): Boolean =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
+            PackageManager.PERMISSION_GRANTED
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean(IN_APP_SCANNER, useInAppScanner)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onStop() {
@@ -73,12 +149,15 @@ class QRScanActivity : AppCompatActivity() {
 
     private fun finishAsCancelled() {
         scanInProgress = false
+        showCamera = false
         setResult(Activity.RESULT_CANCELED)
         finish()
     }
 
     private fun showScannerFailure(reason: String) {
-        scanInProgress = false
+        if (isFinishing || !useInAppScanner) return
+        useInAppScanner = false
+        showCamera = false
         MaterialAlertDialogBuilder(this)
             .setTitle("QR 스캔 실패")
             .setMessage(scannerFailureMessage(reason))
@@ -88,13 +167,9 @@ class QRScanActivity : AppCompatActivity() {
     }
 
     private fun scannerFailureMessage(reason: String): String = when (reason) {
-        "play_services_too_old" ->
-            "QR 스캔을 위해 Google Play 서비스를 업데이트해주세요."
-        "scanner_camera_permission_required" ->
-            "Google Play 서비스의 카메라 권한을 허용해주세요."
-        "scanner_module_unavailable" ->
-            "QR 스캐너 구성요소를 설치하지 못했습니다. 네트워크 연결을 확인한 후 다시 시도해주세요."
-        else -> "QR 스캔 중 오류가 발생했습니다: $reason"
+        "in_app_camera_permission_required" ->
+            "앱의 카메라 권한을 허용한 뒤 다시 시도해주세요."
+        else -> "카메라를 열 수 없어요. 카메라를 사용 중인 다른 앱을 닫고 다시 시도해주세요."
     }
 
     private fun qrScanComplete(qr: String) {
@@ -170,4 +245,7 @@ class QRScanActivity : AppCompatActivity() {
         }
     }
 
+    private companion object {
+        const val IN_APP_SCANNER = "qr_in_app_scanner"
+    }
 }

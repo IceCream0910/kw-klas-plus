@@ -139,6 +139,8 @@ iPadOS 26 이상 iOS 홈 WebView에는 헤더 배치용 CSS 변수를 `<html>` �
 
 QR 출석, 앱 잠금, PIP, 위젯, 파일·외부 URL은 공통 요청/결과와 OS 실행을 분리합니다.
 
+Android QR 출석은 Google Code Scanner를 먼저 호출합니다. 스캐너 초기화·실행 실패, 모듈 미설치, 사용할 수 없거나 오래된 Google Play 서비스, Google 스캐너 카메라 권한 오류가 발생하면 앱 카메라 권한을 확인하고 CameraX 미리보기로 전환합니다. 기존 Google 스캐너 취소는 출석 화면을 닫습니다. 앱에 카메라 권한이 없으면 폴백에서만 요청하며, 거부하면 출석 요청을 보내지 않습니다. ZXing은 기기에서 QR만 읽으며, 카메라 프레임은 저장·전송하지 않고 폴백 화면의 캡처를 차단합니다. 스캔 결과는 기존 출석 요청에만 사용하고 로그에 남기지 않습니다.
+
 DEADLINE 알림은 [ADR-011](adr/ADR-011-deadline-notifications.md)을 따릅니다. 캘린더 일정 알림은 제거하며 기존 CRUD·위젯은 유지합니다. ReminderEngine은 최신 전체 조회·60초 신선도, KST 항목별 하루 한 번 claim, 새 항목 추가 안내, 계정 generation/설정 revision/최신 request 검사를 소유합니다. 홈 피드는 새 DeadlineRepository 응답만 전달하며 같은 응답의 알림 projection으로 과목·종류·건수·남은 시간을 구성합니다. 실패 시 과거 feed로 fallback하지 않습니다.
 
 Android·iOS는 KST 00:00~08:00에 발송하지 않는다. 공통 엔진과 OS 게시 adapter에서 검사하고 제한 시간 중 미게시 claim은 소비하지 않는다. 08:00 이후 다음 OS 갱신에서 최신 데이터를 다시 조회하며 고정 시각 예약은 없다.
