@@ -350,7 +350,7 @@ class HomeActivity : AppCompatActivity() {
     }
 
     private fun startHome(sessionId: String) {
-        webView = WebView(this)
+        webView = AppWebView(this)
         webViewContainer = FrameLayout(this).apply {
             addView(
                 webView,
@@ -1646,7 +1646,7 @@ class HomeBridgeDelegate(private val homeActivity: HomeActivity) {
 
     fun performHapticFeedback(type: String) {
         homeActivity.runOnUiThread {
-            homeActivity.appDependencies.haptics(homeActivity.webView).performLegacy(type)
+            homeActivity.appDependencies.haptics(homeActivity.window.decorView).performLegacy(type)
         }
     }
 

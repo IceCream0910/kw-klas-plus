@@ -43,7 +43,7 @@ class LctPlanActivity : AppCompatActivity() {
                 ?: intent.getStringExtra(IntentExtras.SESSION_ID).toString()
         subjID = intent.getStringExtra(IntentExtras.SUBJECT_ID).toString()
 
-        webView = WebView(this)
+        webView = AppWebView(this)
         webSurface = AndroidWebSurface(webView)
         setContent {
             KlasPlusTheme {

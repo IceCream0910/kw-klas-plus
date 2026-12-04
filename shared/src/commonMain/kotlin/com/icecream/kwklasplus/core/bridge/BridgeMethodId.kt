@@ -45,6 +45,8 @@ enum class BridgeMethodId(
     LECTURE_OPEN_ONLINE_LECTURE(BridgeSurface.LECTURE, "openOnlineLecture"),
     LECTURE_OPEN_LECTURE_PLAN(BridgeSurface.LECTURE, "openLecturePlan"),
     LECTURE_OPEN_QR_SCAN(BridgeSurface.LECTURE, "openQRScan"),
+    LECTURE_OPEN_WEB_VIEW_BOTTOM_SHEET(BridgeSurface.LECTURE, "openWebViewBottomSheet"),
+    LECTURE_CLOSE_WEB_VIEW_BOTTOM_SHEET(BridgeSurface.LECTURE, "closeWebViewBottomSheet"),
 
     LINK_VIEW_OPEN_PAGE(BridgeSurface.LINK_VIEW, "openPage"),
     LINK_VIEW_TAKE_SEARCH_CONTEXT(BridgeSurface.LINK_VIEW, "takeSearchContext"),

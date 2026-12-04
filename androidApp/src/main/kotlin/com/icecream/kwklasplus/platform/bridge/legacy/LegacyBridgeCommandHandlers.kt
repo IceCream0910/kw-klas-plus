@@ -63,6 +63,8 @@ class LectureLegacyBridgeCommandHandler(
             BridgeMethodId.LECTURE_OPEN_ONLINE_LECTURE -> delegate.openOnlineLecture()
             BridgeMethodId.LECTURE_OPEN_LECTURE_PLAN -> delegate.openLecturePlan()
             BridgeMethodId.LECTURE_OPEN_QR_SCAN -> delegate.openQRScan()
+            BridgeMethodId.LECTURE_OPEN_WEB_VIEW_BOTTOM_SHEET -> delegate.setWebBottomSheetOpen(true)
+            BridgeMethodId.LECTURE_CLOSE_WEB_VIEW_BOTTOM_SHEET -> delegate.setWebBottomSheetOpen(false)
             else -> return@execute false
         }
         true

@@ -35,6 +35,7 @@ interface LectureBridgeHost {
     fun openOnlineLecture()
     fun openLecturePlan()
     fun openQRScan()
+    fun setWebBottomSheetOpen(open: Boolean)
 }
 
 interface BoardBridgeHost {

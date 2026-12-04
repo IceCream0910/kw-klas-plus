@@ -128,7 +128,7 @@ class SettingsActivity : AppCompatActivity() {
             baseContext.packageManager.getPackageInfo(baseContext.packageName, 0)
         appVersion = pInfo.versionName.toString()
 
-        webView = WebView(this)
+        webView = AppWebView(this)
         webSurface = AndroidWebSurface(webView)
         setContent {
             KlasPlusTheme {
