@@ -43,8 +43,8 @@ class BridgeValidatorTest {
 
     @Test
     fun catalogCapturesEveryLegacyMethodSignature() {
-        assertEquals(92, LegacyBridgeCatalog.methods.values.sumOf { it.size })
-        assertEquals(92, BridgeMethodId.entries.size)
+        assertEquals(94, LegacyBridgeCatalog.methods.values.sumOf { it.size })
+        assertEquals(94, BridgeMethodId.entries.size)
         assertTrue(LegacyBridgeCatalog.methods.all { (surface, methods) ->
             methods.all { BridgeMethodId.from(surface, it.name) != null }
         })

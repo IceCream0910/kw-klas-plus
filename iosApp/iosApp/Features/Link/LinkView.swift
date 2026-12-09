@@ -87,6 +87,7 @@ struct LinkView: View {
         ) {
             model.handleBack(dismiss: { dismiss() })
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("link_view")
     }
 }

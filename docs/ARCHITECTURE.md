@@ -90,6 +90,10 @@ Android는 기존 `kw-klas-plus-android`, iOS 앱은 `kw-klas-plus-ios` Sentry �
 
 웹과 앱은 따로 배포됩니다. 브리지 이름·인자·callback이나 저장 키를 바꾸려면 양쪽 계약 테스트, 구버전 호환 경로, 롤백을 함께 준비해 주세요. 아래 현행 계약은 코드·계약 테스트와 함께 갱신합니다. [마이그레이션 패리티 기록](kmp-migration/feature_parity_matrix.md)은 당시 기능 상태를 확인할 때만 참고하세요.
 
+### iOS WebView 상단 배치
+
+iOS 빌드 9 이상은 자사 WebView의 지원 화면에서 웹 헤더 왼쪽에 네이티브 뒤로가기 버튼을 겹쳐 표시합니다. 읽기 화면의 문서 제목과 목록의 제목·필터는 웹이 소유하고, iOS는 safe area·버튼·뒤로가기 제스처를 관리합니다. 현재 문서의 레이아웃 지원을 확인할 수 없으면 기존 툴바를 사용합니다. 별도 배포, Android 호환, 로컬 테스트와 롤백은 [ADR-017](adr/ADR-017-ios-web-floating-back.md)을 따릅니다.
+
 ### Bridge v1 요청과 검증
 
 웹 요청은 `{"version":1,"id":"...","method":"openPage","arguments":["..."]}` 형태입니다. 응답은 같은 `version`·`id`와 `ok`, `result` 또는 `error.code`를 돌려줘요. `id`는 비어 있으면 안 되고 최대 128자, payload는 UTF-8 기준 최대 64 KiB입니다. 인자 목록·타입은 surface별 카탈로그와 일치해야 합니다. iOS adapter와 공통 JSON router는 파싱 전에 origin·main frame·실제 UTF-8 크기를 검사합니다. 크기 측정은 문자 수로 먼저 제한하고 제한 안의 문자열만 인코딩합니다. 파싱 전 거부 응답은 `id: null`이며 기존 오류 코드를 사용합니다. 허용된 요청의 메서드·인자·콜백 계약은 유지합니다. JSON 중첩은 트리 생성 전에 제한합니다.
