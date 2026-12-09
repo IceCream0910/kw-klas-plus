@@ -700,7 +700,7 @@ struct VideoView: View {
                     .accessibilityHidden(true)
             }
         }
-        .webSurfaceTopBackground()
+        .webSurfaceTopBackground(dimmedBy: showsList ? model.listHolder : nil)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
@@ -714,6 +714,11 @@ struct VideoView: View {
                 }
             }
         }
+        .floatingWebBack(
+            holder: model.listHolder,
+            enabled: showsList,
+            onBack: { model.handleBack(dismiss: { dismiss() }) }
+        )
         .webJavaScriptAlert(model.listHolder, model.klasHolder, secondaryEnabled: model.showingKlas)
         .webJavaScriptAlert(model.videoHolder, enabled: model.isPlayerVisible)
         .webDownloadOverlay(model.listHolder)
@@ -763,6 +768,7 @@ struct VideoView: View {
         } message: {
             Text("지금 재생 중인 강의를 종료하고 선택한 강의를 재생할까요?")
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("video_view")
     }
 

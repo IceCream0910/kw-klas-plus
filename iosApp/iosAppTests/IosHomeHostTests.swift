@@ -705,6 +705,27 @@ final class IosHomeHostTests: XCTestCase {
     }
 
     @MainActor
+    func testProductMenuLinkUsesConfiguredWebViewOrigin() {
+        let coordinator = makeHomeCoordinator()
+        defer { coordinator.dispose() }
+
+        let origin = "http://127.0.0.1:3210"
+        let route = "/grade?tab=%ED%95%99%EA%B8%B0#summary"
+        let product = "https://klasplus.yuntae.in" + route
+        #if DEBUG
+        XCTAssertEqual(HomeCoordinator.productWebURL(product, configuredBase: origin), origin + route)
+        #else
+        XCTAssertEqual(HomeCoordinator.productWebURL(product, configuredBase: origin), product)
+        #endif
+        XCTAssertEqual(HomeCoordinator.productWebURL(product, configuredBase: "https://klasplus.yuntae.in"), product)
+
+        let external = "https://klas.kw.ac.kr/std/cps/inqire/AtnlcScreStdPage.do"
+        XCTAssertEqual(HomeCoordinator.productWebURL(external, configuredBase: origin), external)
+        coordinator.openWeb(url: product)
+        XCTAssertEqual(coordinator.path.count, 1)
+    }
+
+    @MainActor
     func testUniversityNoticeOpenPagePushesInAppLink() {
         let coordinator = makeHomeCoordinator()
         defer { coordinator.dispose() }

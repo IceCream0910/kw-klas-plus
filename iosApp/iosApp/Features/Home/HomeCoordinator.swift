@@ -464,9 +464,29 @@ final class HomeCoordinator: ObservableObject {
             return
         }
         let resolution = routeFactory.web(url: url, session: sessionToken)
-        if resolution is AppRouteResolutionAccepted {
-            path.append(HomeDestination.link(url: url))
-        }
+        guard resolution is AppRouteResolutionAccepted else { return }
+
+        path.append(HomeDestination.link(url: Self.productWebURL(url)))
+    }
+
+    static func productWebURL(_ url: String, configuredBase: String = KlasUrls.shared.KLAS_PLUS_BASE) -> String {
+        #if DEBUG
+        guard let base = URLComponents(string: configuredBase),
+              base.scheme == "http", let host = base.host,
+              base.user == nil, base.password == nil,
+              var product = URLComponents(string: url),
+              product.scheme?.lowercased() == "https",
+              product.host?.lowercased() == "klasplus.yuntae.in",
+              product.port == nil || product.port == 443,
+              product.user == nil, product.password == nil else { return url }
+
+        product.scheme = base.scheme
+        product.host = host
+        product.port = base.port
+        return product.string ?? url
+        #else
+        return url
+        #endif
     }
 
     func openExternal(url: String) {

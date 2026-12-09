@@ -104,6 +104,7 @@ struct BoardView: View {
             if model.holder.goBack() { return }
             dismiss()
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("board_view")
     }
 }
