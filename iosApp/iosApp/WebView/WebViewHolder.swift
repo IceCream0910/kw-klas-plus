@@ -17,10 +17,12 @@ final class WebViewHolder: NSObject, ObservableObject {
     @Published private(set) var downloadProgress: DownloadProgressState?
     @Published private(set) var downloadErrorMessage: String?
     @Published private(set) var shareableFileURL: URL?
+    @Published private(set) var webSheetDimOpacity = 0.0
 
     private var _webView: WKWebView?
     private(set) var navigationGeneration = 0
     private var bridgeAdapter: IosBridgeMessageAdapter?
+    private let webSheetDimmingObserver = WebSheetDimmingObserver()
     private var javaScriptAlertCompletion: (() -> Void)?
     private var javaScriptConfirmCompletion: ((Bool) -> Void)?
     private lazy var navigationRelay = NavigationRelay(owner: self)
@@ -73,6 +75,7 @@ final class WebViewHolder: NSObject, ObservableObject {
         self.allowsInAppWeb = allowsInAppWeb
         self.allowsVideoContentHosts = allowsVideoContentHosts
         super.init()
+        webSheetDimmingObserver.owner = self
         fileTransfer.onProgress = { [weak self] fileName, fraction in
             self?.downloadProgress = DownloadProgressState(fileName: fileName, fraction: fraction)
         }
@@ -113,6 +116,9 @@ final class WebViewHolder: NSObject, ObservableObject {
         )
         WebSurfaceZoomPolicy.install(on: configuration)
         bridgeAdapter?.install(into: configuration)
+        if bridgeAdapter != nil {
+            webSheetDimmingObserver.install(on: configuration.userContentController)
+        }
         let created = WKWebView(frame: .zero, configuration: configuration)
         created.isOpaque = false
         created.backgroundColor = .clear
@@ -333,9 +339,15 @@ final class WebViewHolder: NSObject, ObservableObject {
         downloadErrorMessage = nil
     }
 
+    func setWebSheetDimOpacity(_ opacity: Double) {
+        guard webSheetDimOpacity != opacity else { return }
+        webSheetDimOpacity = opacity
+    }
+
     func dispose() {
         guard !isDisposed else { return }
         isDisposed = true
+        setWebSheetDimOpacity(0)
         activeDownloadTask?.cancel()
         activeDownloadTask = nil
         onSuppressedJavaScriptAlert = nil
@@ -356,6 +368,7 @@ final class WebViewHolder: NSObject, ObservableObject {
             navigationState = WebNavigationState(loadPhase: .disposed)
             return
         }
+        webSheetDimmingObserver.remove(from: view.configuration.userContentController)
         view.stopLoading()
         view.navigationDelegate = nil
         view.uiDelegate = nil
@@ -407,6 +420,7 @@ final class WebViewHolder: NSObject, ObservableObject {
 
     func navigationDidStart(url: String?) {
         navigationGeneration += 1
+        setWebSheetDimOpacity(0)
         bridgeAdapter?.resetForNavigation()
         guard !isDisposed, let view = _webView else { return }
         if loadingLocalPdf {
@@ -422,6 +436,7 @@ final class WebViewHolder: NSObject, ObservableObject {
         )
     }
 
+    @MainActor
     fileprivate func navigationDidFinish(url: String?) {
         guard !isDisposed, let view = _webView else { return }
         webContentTerminationRetryUsed = false
@@ -431,6 +446,7 @@ final class WebViewHolder: NSObject, ObservableObject {
             canGoBack: view.canGoBack,
             canGoForward: view.canGoForward
         )
+        webSheetDimmingObserver.refresh(from: view)
         if let script = pageReadyScript(for: finished) {
             evaluate(script)
         }
@@ -555,6 +571,7 @@ final class WebViewHolder: NSObject, ObservableObject {
             restoreCommittedNavigationIfLoading()
             return
         }
+        setWebSheetDimOpacity(0)
         let category: WebNavFailureCategory
         switch nsError.code {
         case NSURLErrorSecureConnectionFailed,
@@ -578,6 +595,8 @@ final class WebViewHolder: NSObject, ObservableObject {
 
     func handleWebContentProcessDidTerminate() {
         guard !isDisposed, let view = _webView else { return }
+        navigationGeneration += 1
+        setWebSheetDimOpacity(0)
         if webContentTerminationRetryUsed {
             navigationState = WebNavigationState(
                 loadPhase: .failed(url: view.url?.absoluteString, category: .unknown),
@@ -610,6 +629,10 @@ final class WebViewHolder: NSObject, ObservableObject {
             canGoBack: view.canGoBack,
             canGoForward: view.canGoForward
         )
+        Task { @MainActor [weak self, weak view] in
+            guard let view else { return }
+            self?.webSheetDimmingObserver.refresh(from: view)
+        }
     }
 
     private func handleCompletedFile(_ url: URL) {
