@@ -25,7 +25,7 @@ struct PushedWebStack: View {
                 )
             }
         }
-        .webSurfaceTopBackground()
+        .webSurfaceTopBackground(dimmedBy: holder)
         .navigationTitle("")
         .navigationBarBackButtonHidden(true)
         .toolbarBackground(.hidden, for: .navigationBar)
@@ -45,6 +45,7 @@ struct PushedWebStack: View {
                 }
             }
         }
+        .floatingWebBack(holder: holder, onBack: onBack)
         .webJavaScriptAlert(holder)
         .webDownloadOverlay(holder)
         .interactivePopGesture(

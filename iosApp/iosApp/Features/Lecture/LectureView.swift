@@ -415,7 +415,7 @@ struct LectureView: View {
                 KlasLoadingView(message: "불러오는 중")
             }
         }
-        .webSurfaceTopBackground()
+        .webSurfaceTopBackground(dimmedBy: model.showingKlas ? nil : model.uiHolder)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
@@ -444,12 +444,18 @@ struct LectureView: View {
                 }
             }
         }
+        .floatingWebBack(
+            holder: model.uiHolder,
+            enabled: !model.showingKlas && model.klasHolder.shareableFileURL == nil,
+            onBack: { model.handleBack(dismiss: { dismiss() }) }
+        )
         .webJavaScriptAlert(model.uiHolder, model.klasHolder, secondaryEnabled: model.showingKlas)
         .webDownloadOverlay(model.uiHolder)
         .webDownloadOverlay(model.klasHolder)
         .onReceive(model.klasHolder.$navigationState) { state in
             model.handleKlasNavigation(state)
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lecture_view")
         .interactivePopGesture(
             consumesNativeBack: model.consumesNativeBack,

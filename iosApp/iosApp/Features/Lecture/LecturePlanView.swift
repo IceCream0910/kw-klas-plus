@@ -66,6 +66,7 @@ struct LecturePlanView: View {
             if model.holder.goBack() { return }
             dismiss()
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lecture_plan_view")
     }
 }
