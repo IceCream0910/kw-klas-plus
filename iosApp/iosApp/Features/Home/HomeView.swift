@@ -22,7 +22,7 @@ struct HomeView: View {
                 )
             }
         }
-        .webSurfaceTopBackground()
+        .webSurfaceTopBackground(dimmedBy: holder)
         .toolbar(.hidden, for: .navigationBar)
         .overlay(alignment: .bottom) {
             if !usesSystemTabContainer && !isTabBarHidden {
