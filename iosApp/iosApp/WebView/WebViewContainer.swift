@@ -40,6 +40,7 @@ enum WebSurfaceViewportScript {
 enum WebSurfaceZoomPolicy {
     static let source = #"""
     (function() {
+      if (document.contentType === 'application/pdf') { return; }
       function lockScale() {
         var metas = document.querySelectorAll('meta[name="viewport"]');
         if (!metas.length) {

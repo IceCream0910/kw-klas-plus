@@ -262,6 +262,52 @@ final class IosFilePortsTests: XCTestCase {
         )
     }
 
+    @MainActor
+    func testDownloadedPdfIsZoomableAndNextHtmlPageStaysLocked() throws {
+        let holder = makePdfZoomHolder()
+        defer { holder.dispose() }
+        let fileURL = try XCTUnwrap(IosDownloadFileStore.makeDestination(fileName: "week15.pdf"))
+        defer { try? FileManager.default.removeItem(at: fileURL.deletingLastPathComponent()) }
+        try makeSamplePdf().write(to: fileURL)
+
+        holder.webView.loadFileURL(fileURL, allowingReadAccessTo: fileURL.deletingLastPathComponent())
+        waitUntilReady(holder) { $0.hasPrefix("file:") }
+        let scrollView = holder.webView.scrollView
+        waitUntil { scrollView.maximumZoomScale > 1 }
+        XCTAssertEqual(scrollView.pinchGestureRecognizer?.isEnabled, true)
+        scrollView.setZoomScale(3, animated: false)
+        XCTAssertEqual(scrollView.zoomScale, 3, accuracy: 0.01)
+
+        holder.webView.loadHTMLString(
+            "<html><head><meta name=\"viewport\" content=\"width=device-width\"></head><body>next</body></html>",
+            baseURL: URL(string: "https://klas.kw.ac.kr/std/next")!
+        )
+        waitUntilReady(holder) { $0.hasSuffix("/std/next") }
+        waitUntil { scrollView.maximumZoomScale == 1 }
+        XCTAssertEqual(scrollView.zoomScale, 1, accuracy: 0.01)
+    }
+
+    @MainActor
+    func testInlinePdfResponseIsZoomable() throws {
+        let holder = makePdfZoomHolder()
+        defer { holder.dispose() }
+
+        holder.webView.load(
+            makeSamplePdf(),
+            mimeType: "application/pdf",
+            characterEncodingName: "",
+            baseURL: URL(string: "https://klas.kw.ac.kr/std/file/week15.pdf")!
+        )
+        waitUntilReady(holder) { $0.hasSuffix("week15.pdf") }
+        waitUntil { holder.webView.scrollView.maximumZoomScale > 1 }
+        XCTAssertEqual(holder.webView.scrollView.pinchGestureRecognizer?.isEnabled, true)
+    }
+
+    func testZoomLockScriptSkipsPdfDocuments() {
+        XCTAssertTrue(WebSurfaceZoomPolicy.source.contains("document.contentType === 'application/pdf'"))
+        XCTAssertTrue(WebSurfaceZoomPolicy.source.contains("user-scalable=no"))
+    }
+
     func testRejectedDownloadUrlDoesNotBecomeDownload() throws {
         let transfer = RecordingFileTransfer()
         let holder = WebViewHolder(
@@ -500,6 +546,54 @@ final class IosFilePortsTests: XCTestCase {
         XCTAssertNil(holder.shareableFileURL)
         holder.shareCurrentFile()
         holder.dispose()
+    }
+
+    private var pdfZoomWindow: UIWindow?
+
+    override func tearDown() {
+        pdfZoomWindow?.isHidden = true
+        pdfZoomWindow = nil
+        super.tearDown()
+    }
+
+    @MainActor
+    private func makePdfZoomHolder() -> WebViewHolder {
+        let holder = WebViewHolder(
+            navigator: IosExternalNavigator(opener: RecordingUrlOpener()),
+            fileTransfer: RecordingFileTransfer()
+        )
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        holder.webView.frame = window.bounds
+        window.addSubview(holder.webView)
+        window.isHidden = false
+        pdfZoomWindow = window
+        return holder
+    }
+
+    private func makeSamplePdf() -> Data {
+        UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792)).pdfData { context in
+            context.beginPage()
+            ("week15" as NSString).draw(
+                at: CGPoint(x: 72, y: 72),
+                withAttributes: [.font: UIFont.systemFont(ofSize: 24)]
+            )
+        }
+    }
+
+    @MainActor
+    private func waitUntilReady(_ holder: WebViewHolder, url matches: @escaping (String) -> Bool) {
+        waitUntil {
+            if case let .ready(url) = holder.navigationState.loadPhase { return matches(url) }
+            return false
+        }
+    }
+
+    private func waitUntil(timeout: TimeInterval = 15, _ condition: @escaping () -> Bool) {
+        let satisfied = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in condition() },
+            object: nil
+        )
+        wait(for: [satisfied], timeout: timeout)
     }
 }
 
