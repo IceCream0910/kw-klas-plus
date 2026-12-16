@@ -111,7 +111,7 @@ Android 빌드 34·iOS 빌드 2부터 WebView `nativeApp.js`의 `klasApi` 분기
 | Surface | 메서드 |
 |---|---|
 | Home | `changeTab`, `evaluate`, `openPage`, `openExternalPage`, `completePageLoad`, `openLibraryQR`, `openLibraryQRSettingsModal`, `openLectureActivity`, `qrCheckIn`, `openDateTimePicker`, `syncCalendar`, `openWebViewBottomSheet`, `closeWebViewBottomSheet`, `openOptionsMenu`, `openYearHakgiBottomSheet`, `reload`, `performHapticFeedback`, `requestIdCardQRValue`, `getNotificationCapabilities`, `openDeadlineNotificationSettings`, `getDeadlineNotificationState`, `setDeadlineNotificationsEnabled` |
-| Lecture | `completePageLoad`, `openPage`, `getBoardPath`, `openBoardList`, `openBoardView`, `openExternalLink`, `evaluteKLASScript`, `openOnlineLecture`, `openLecturePlan`, `openQRScan` |
+| Lecture | `completePageLoad`, `openPage`, `getBoardPath`, `openBoardList`, `openBoardView`, `openExternalLink`, `evaluteKLASScript`, `openOnlineLecture`, `openLecturePlan`, `openQRScan`, `openWebViewBottomSheet`, `closeWebViewBottomSheet` |
 | Board | `openPage`, `openExternalLink`, `completePageLoad` |
 | Lecture plan | `completePageLoad`, `openPage`, `openExternalPage` |
 | Link | `openPage`, `openLecturePlanPage`, `openWebViewBottomSheet`, `closeWebViewBottomSheet`, `completePageLoad` |
