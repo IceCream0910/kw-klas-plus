@@ -85,22 +85,6 @@ KLAS+는 기존 광운대학교 학사포털 KLAS 모바일 앱의 사용성을 
 
 KLAS+는 **Android**와 **iOS**를 모두 지원합니다. 공통 비즈니스 로직은 **Kotlin Multiplatform(KMP)**으로 공유하고, 플랫폼별 UI와 OS 연동 기능은 각각 **Jetpack Compose**와 **SwiftUI**로 구현합니다.
 
-```mermaid
-flowchart TB
-    subgraph Clients["네이티브 앱 레이어"]
-        Android["androidApp<br/>Jetpack Compose · Android WebView<br/>QR · PiP · Widget"]
-        iOS["iosApp<br/>SwiftUI · WKWebView<br/>QR · PiP · WidgetKit"]
-    end
-
-    Shared["shared (Kotlin Multiplatform)<br/>인증 · 세션 · API · 모델 · 정책 · 브리지 계약"]
-    WebView["kw-klas-plus-webview<br/>별도 배포 WebView UI · KlasNativeBridge"]
-
-    Android --> Shared
-    iOS --> Shared
-    Android <--> WebView
-    iOS <--> WebView
-```
-
 | 경로 | 역할 |
 | :--- | :--- |
 | [`shared`](shared/src) | Kotlin Multiplatform 공통 인증·세션·API·모델·정책·브리지 계약 및 플랫폼별 소형 어댑터 |
